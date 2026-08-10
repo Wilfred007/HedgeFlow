@@ -2,13 +2,13 @@
   "name": "@hedgeflow/frontend",
   "version": "0.0.1",
   "private": true,
-  "description": "User-facing layer — wallet connect + Circle Gateway deposit/unified-balance UX (PRD §6.4, milestone 4). Paymaster gasless transactions are a follow-up (need passkey-based smart accounts).",
+  "description": "User-facing layer \u2014 wallet connect + Circle Gateway deposit/unified-balance UX (PRD \u00a76.4, milestone 4). Paymaster gasless transactions are a follow-up (need passkey-based smart accounts).",
   "scripts": {
     "predev": "cd ../engine && npm run build",
-    "dev": "next dev",
+    "dev": "node api.js && next dev",
     "prebuild": "cd ../engine && npm run build",
-    "build": "next build",
-    "start": "next start",
+    "build": "node api.js && next build",
+    "start": "node api.js && next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

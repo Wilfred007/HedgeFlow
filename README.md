@@ -1,10 +1,13 @@
 # HedgeFlow
 
-**AI-assisted, cross-chain liquidity protection for USDC.**
+**AI-assisted USDC liquidity infrastructure.**
 
-HedgeFlow keeps USDC usable on every supported chain at once. It monitors per-chain reserves, moves USDC between chains via Circle's CCTP V2 before any chain runs dry, and gives users a single deposit that behaves as one unified balance through Circle Gateway. Fund movement is fully deterministic; the AI layer is advisory only — anomaly detection, plain-language explanations, and threshold suggestions — and never holds a key capable of moving money.
+HedgeFlow exists to keep dollars usable on-chain — available on whatever chain someone is standing on, and reachable without having to sell the assets they already hold. Those are two halves of one problem, and the protocol addresses them with shared machinery:
 
-The project has since added a second product: **an ETH-collateralized lending protocol** (`LendingVault.sol`) aimed at emerging markets, starting with Nigeria. Deposit ETH, borrow USDC against it, reclaim the ETH on repayment. See [Lending Protocol](#lending-protocol).
+- **Availability.** Per-chain vaults hold USDC reserves, and a deterministic engine moves real USDC between them over Circle's CCTP V2 before any chain runs dry. Users see one deposit and one unified balance through Circle Gateway, spendable anywhere.
+- **Access.** The same vault pattern, extended: `LendingVault.sol` accepts ETH as collateral and lends USDC against it, so a holder can raise dollars without selling. Aimed at emerging markets, Nigeria first, where USDC already functions as a de-facto dollar substitute.
+
+Both sides run on the same foundations — one controller-gated vault contract per chain, one rule about which code path may move funds, the same three chains, and an AI layer that is advisory only and never holds a key capable of moving money. Lending pays out on the chain the collateral was posted on and composes with the existing Gateway flow when a borrower wants those dollars elsewhere, reusing the cross-chain infrastructure rather than duplicating it. See [Lending Protocol](#lending-protocol) for the credit side in detail.
 
 > **Status:** testnet only. Milestones 1–3 and the lending protocol are implemented and verified live on-chain. Nothing has been audited. Do not point this at real funds.
 
@@ -36,6 +39,8 @@ Full product spec: [`docs/PRD.md`](docs/PRD.md). This README maps that spec to t
 ## Why this exists
 
 USDC liquidity is fragmented across chains: one chain drains while another sits idle, causing failed transactions and stuck withdrawals. The usual workarounds — manual bridging, wrapped-asset bridges, holding gas tokens on several chains — push that complexity onto the user. HedgeFlow absorbs it into the protocol instead.
+
+The same fragmentation shows up a second way. In markets where USDC already serves as a working dollar, holders who need cash face a choice between selling assets they want to keep and going without. Pooled, well-distributed USDC reserves are exactly what makes it possible to lend against collateral on demand — so the liquidity layer and the credit layer are the same problem viewed from either side, which is why they share a vault pattern, a chain set, and a fund-movement rule.
 
 ## Architecture
 
@@ -247,7 +252,9 @@ The AI agent initiates neither. It reads, explains, and suggests; it does not ho
 
 ## Lending Protocol
 
-A second product alongside the rebalancing protocol: deposit ETH as collateral, borrow USDC against it, repay to reclaim the ETH. Standard over-collateralized lending in the Aave/Compound shape, aimed at emerging markets — Nigeria first, where USDC already functions as a de-facto dollar substitute.
+The credit side of the protocol: deposit ETH as collateral, borrow USDC against it, repay to reclaim the ETH. Standard over-collateralized lending in the Aave/Compound shape, aimed at emerging markets — Nigeria first, where USDC already functions as a de-facto dollar substitute.
+
+It is built on the same foundations as the reserve layer rather than beside it — the same per-chain vault pattern, the same controller-gated admin surface, the same chain set, and the same Gateway flow whenever a borrower's dollars need to end up on another chain.
 
 **Contract: `contracts/src/LendingVault.sol`**, one per chain, mirroring `Vault.sol`'s patterns (controller-gated admin, custom errors, an event per state change, and a `paused` switch that deliberately does not block `repay`). It holds its own USDC liquidity pool, seeded separately from the rebalancing reserves, and holds ETH collateral directly via `payable` functions.
 
