@@ -36,6 +36,8 @@ const checkBalances = createStep({
   outputSchema: z.object({
     balances: z.array(z.object({ chainName: z.string(), balanceRaw: z.string() })),
   }),
+  // Read-only — safe to retry on a transient RPC failure.
+  retries: 3,
   execute: async () => {
     const balances = await Promise.all(chains.map((c) => readVaultBalance(c.name)));
     return { balances: balances.map((b) => ({ chainName: b.chainName, balanceRaw: b.balanceRaw.toString() })) };
@@ -70,6 +72,10 @@ const submitBurn = createStep({
   description: "Burn USDC on the surplus chain via CCTP V2 (FR-8).",
   inputSchema: computeDeltas.outputSchema,
   outputSchema: z.object({ decision: decisionSchema, burnTxHash: z.string().nullable() }),
+  // Deliberately no `retries` — moves real funds. If the on-chain tx landed
+  // but only the receipt-wait failed (RPC flakiness), a blind retry could
+  // submit a second withdraw+burn. Let it fail; an operator checks chain
+  // state / decisions.log before manually resuming (see index.ts).
   execute: async ({ inputData }) => {
     if (!inputData.decision) return { decision: null, burnTxHash: null };
     const { decision } = inputData;
@@ -88,6 +94,9 @@ const pollAttestationStep = createStep({
     message: z.string().nullable(),
     attestation: z.string().nullable(),
   }),
+  // Read-only polling — safe to retry the whole step if it exhausts its
+  // internal attempt budget; doesn't submit anything on-chain.
+  retries: 2,
   execute: async ({ inputData }) => {
     if (!inputData.decision || !inputData.burnTxHash) {
       return { decision: null, burnTxHash: null, message: null, attestation: null };
@@ -102,6 +111,11 @@ const mintOnDestinationStep = createStep({
   description: "Mint USDC into the deficit chain's vault (FR-8).",
   inputSchema: pollAttestationStep.outputSchema,
   outputSchema: z.object({ decision: decisionSchema, burnTxHash: z.string().nullable(), mintTxHash: z.string().nullable() }),
+  // No `retries` — moves real funds. CCTP's MessageTransmitterV2 tracks
+  // consumed nonces on-chain, so a genuine replay of the same message would
+  // likely just revert rather than double-mint, but that hasn't been
+  // verified against Circle's contract behavior closely enough to rely on
+  // it — same conservative stance as submitBurn above.
   execute: async ({ inputData }) => {
     if (!inputData.decision || !inputData.message || !inputData.attestation) {
       return { decision: null, burnTxHash: inputData.burnTxHash, mintTxHash: null };

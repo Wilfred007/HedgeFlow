@@ -1,4 +1,4 @@
-import { getChain } from "../config/chains.js";
+import { chains, getChain } from "../config/chains.js";
 import { vaultAbi } from "./abi.js";
 import { publicClientFor } from "./viem.js";
 
@@ -20,4 +20,10 @@ export async function readVaultBalance(chainName: string): Promise<VaultBalance>
     functionName: "balance",
   });
   return { chainName: chain.name, balanceRaw, asOf: Date.now() };
+}
+
+// No chain-name argument to get wrong/guess — reads every active chain from
+// config/chains.ts directly, same set the workflow's checkBalances step uses.
+export async function readAllVaultBalances(): Promise<VaultBalance[]> {
+  return Promise.all(chains.map((c) => readVaultBalance(c.name)));
 }

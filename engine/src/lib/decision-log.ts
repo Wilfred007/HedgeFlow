@@ -16,7 +16,11 @@ export interface RebalanceDecisionRecord {
 }
 
 const engineRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LOG_PATH = process.env.DECISION_LOG_PATH ?? join(engineRoot, "decisions.log");
+// || not ?? — an empty-but-set DECISION_LOG_PATH="" in .env must still fall
+// back to the default, not resolve to appendFileSync(''). Hit this live: a
+// blank line in .env silently broke logging for an otherwise-successful
+// real transfer (burn+mint succeeded, only the audit-log write failed).
+const LOG_PATH = process.env.DECISION_LOG_PATH || join(engineRoot, "decisions.log");
 
 export function logDecision(record: RebalanceDecisionRecord): void {
   mkdirSync(dirname(LOG_PATH), { recursive: true });

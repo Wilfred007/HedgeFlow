@@ -10,7 +10,9 @@ import { controllerWalletClientFor, publicClientFor } from "./viem.js";
 
 // CCTP V2's fast-transfer finality tier (a threshold below 2000 requests fast
 // transfer; 2000 requests standard/hard finality — see Circle's technical guide).
-const DEFAULT_MIN_FINALITY_THRESHOLD = Number(process.env.CCTP_MIN_FINALITY_THRESHOLD ?? "1000");
+// || not ?? — see lib/env.ts's header comment for why (a blank-but-set env
+// var must still fall back to the default, not silently become 0/NaN).
+const DEFAULT_MIN_FINALITY_THRESHOLD = Number(process.env.CCTP_MIN_FINALITY_THRESHOLD || "1000");
 
 // maxFee is NOT a flat amount — Circle charges it in basis points of the
 // transfer amount (GET /v2/burn/USDC/fees), so a static raw-unit default is

@@ -12,8 +12,11 @@ optimizer_runs = 200
 ethereum_sepolia = "${ETH_SEPOLIA_RPC_URL}"
 arbitrum_sepolia = "${ARB_SEPOLIA_RPC_URL}"
 base_sepolia = "${BASE_SEPOLIA_RPC_URL}"
+arc_testnet = "${ARC_TESTNET_RPC_URL}"
 
 [etherscan]
 ethereum_sepolia = { key = "${ETHERSCAN_API_KEY}" }
 arbitrum_sepolia = { key = "${ARBISCAN_API_KEY}" }
 base_sepolia = { key = "${BASESCAN_API_KEY}" }
+# arc_testnet omitted — Arc doesn't use an Etherscan-family explorer/verifier;
+# haven't confirmed its actual verification API, so not guessing an entry here.
